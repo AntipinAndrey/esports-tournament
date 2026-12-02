@@ -1,4 +1,4 @@
-# Система управления киберспортивными турнирами (Lab 3)
+# Система управления киберспортивными турнирами (Lab 4)
 
 ## Описание проекта
 
@@ -35,13 +35,59 @@ Boot, Spring Data JPA и PostgreSQL. Реализован паттерн MVC.
 }
 ```
 
+## Spring Security и роли
+
+В Лабораторной работе №4 подключён Spring Security с HTTP Basic и
+статeless-сессиями. Учетные записи хранятся в таблице `app_users`, а пароли
+перед сохранением кодируются `BCryptPasswordEncoder`.
+
+Пароли не хранятся в исходниках. Перед запуском их нужно передать через
+переменные окружения PowerShell:
+
+```powershell
+$env:SECURITY_ADMIN_PASSWORD = "локальный_пароль_администратора"
+$env:SECURITY_ORGANIZER_PASSWORD = "локальный_пароль_организатора"
+$env:SECURITY_PLAYER_PASSWORD = "локальный_пароль_игрока"
+```
+
+При запуске `SecurityUserDataLoader` создаёт или обновляет пользователей:
+
+- `admin` — роль `ADMIN`;
+- `organizer` — роль `ORGANIZER`;
+- `player` — роль `PLAYER`.
+
+Логины можно изменить переменными `SECURITY_ADMIN_USERNAME`,
+`SECURITY_ORGANIZER_USERNAME` и `SECURITY_PLAYER_USERNAME`.
+
+| HTTP-операция | Разрешённые роли |
+|---|---|
+| `GET /api/**` | `ADMIN`, `ORGANIZER`, `PLAYER` |
+| `POST /api/**` | `ADMIN`, `ORGANIZER` |
+| `PUT /api/**` | `ADMIN`, `ORGANIZER` |
+| `DELETE /api/**` | только `ADMIN` |
+
+В Postman для API нужно открыть вкладку **Authorization**, выбрать **Basic
+Auth** и указать логин и локальный пароль пользователя.
+
+## Логирование
+
+Логирование настроено через стандартный Logback Spring Boot:
+
+- сообщения выводятся в консоль;
+- сообщения записываются в `logs/esports-tournament.log`;
+- HTTP-фильтр записывает метод, URI, HTTP-статус и длительность запроса;
+- пароли и заголовки авторизации в логи не выводятся.
+
+Папка `logs` добавлена в `.gitignore` и не должна отправляться в Git.
+
 ## Пакеты проекта
 
-- `model` — JPA-сущности предметной области;
+- `model` — JPA-сущности предметной области и `AppUser` для Spring Security;
 - `dto` — DTO-объекты для запросов и ответов API с валидацией;
 - `repository` — интерфейсы Spring Data JPA;
-- `service` — бизнес-логика: интерфейсы и реализации `ServiceImpl`;
+- `service` — бизнес-логика, загрузка пользователей и `UserDetailsService`;
 - `exception` — собственные исключения предметной области;
+- `config` — настройки Spring Security, загрузка локальных пользователей и HTTP-логирование;
 - `controller` — REST-контроллеры и централизованный обработчик ошибок;
 - `src/test` — тесты Spring Boot, Mockito и MockMvc.
 
@@ -101,9 +147,11 @@ Boot, Spring Data JPA и PostgreSQL. Реализован паттерн MVC.
 - Java 17;
 - Spring Boot 3.4.4;
 - Spring MVC;
+- Spring Security;
 - Spring Data JPA;
 - PostgreSQL;
 - Lombok;
+- Logback и SLF4J;
 - H2 для тестов;
 - Mockito, `@SpringBootTest` и MockMvc;
 - Maven.
